@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>iPhone Clock</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%;
+      background-color: #000000; color: #ffffff;
+      font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+      display: flex; justify-content: center; align-items: center;
+      overflow: hidden; -webkit-user-select: none;
+    }
+    .container { width: 90%; text-align: center; transition: opacity 0.3s ease; }
+    .date { font-size: 6vw; font-weight: 300; color: #bbbbbb; margin-bottom: 1vh; }
+    .time { font-size: 26vw; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+    .seconds { font-size: 8vw; font-weight: 300; color: #888888; margin-left: 1vw; }
+    .weather {
+      margin-top: 4vh; font-size: 6vw; color: #e0e0e0;
+      display: flex; justify-content: center; gap: 4vw;
+    }
+    .label { color: #888888; font-size: 4.5vw; }
+    @media (orientation: portrait) {
+      .date { font-size: 7vw; }
+      .time { font-size: 24vw; }
+      .seconds { font-size: 7vw; }
+      .weather { flex-direction: column; gap: 2vh; font-size: 7vw; }
+      .label { font-size: 5vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="date" class="date">----.--.-- (-)</div>
+    <div>
+      <span id="time" class="time">00:00</span><span id="seconds" class="seconds">00</span>
+    </div>
+    <div class="weather">
+      <span><span class="label">날씨</span> <strong id="condition">--</strong></span>
+      <span><span class="label">기온</span> <strong id="temp">--°C</strong></span>
+      <span><span class="label">습도</span> <strong id="humidity">--%</strong></span>
+    </div>
+  </div>
+
+  <script>
+    var LAT = 50.9375;
+    var LON = 6.9603;
+    var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+    function isActiveClockTime(hour) {
+      return (hour >= 6 && hour < 10) || (hour >= 22 || hour < 2);
+    }
+
+    function updateClock() {
+      var now = new Date();
+      var hour = now.getHours();
+      var container = document.querySelector('.container');
+
+      if (!isActiveClockTime(hour)) {
+        container.style.opacity = '0';
+        return;
+      }
+      container.style.opacity = '1';
+
+      document.getElementById('date').textContent =
+        now.getFullYear() + '.' + pad(now.getMonth() + 1) + '.' + pad(now.getDate()) +
+        ' (' + weekdays[now.getDay()] + ')';
+      document.getElementById('time').textContent = pad(hour) + ':' + pad(now.getMinutes());
+      document.getElementById('seconds').textContent = pad(now.getSeconds());
+    }
+
+    function getWeatherText(code) {
+      if (code === 0) return '맑음 ☀️';
+      if (code === 1 || code === 2) return '구름 조금 ⛅';
+      if (code === 3) return '흐림 ☁️';
+      if (code === 45 || code === 48) return '안개 🌫';
+      if (code >= 51 && code <= 57) return '이슬비 🌦';
+      if (code >= 61 && code <= 67) return '비 🌧';
+      if (code >= 71 && code <= 77) return '눈 ❄️';
+      if (code >= 80 && code <= 82) return '소나기 🌧';
+      if (code >= 85 && code <= 86) return '눈보라 ❄️';
+      if (code >= 95) return '뇌우 ⛈';
+      return '정보 없음';
+    }
+
+    function fetchWeather() {
+      var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + LAT +
+                '&longitude=' + LON +
+                '&current=temperature_2m,relative_humidity_2m,weather_code&timezone=auto';
+      fetch(url)
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          if (!data || !data.current) return;
+          document.getElementById('temp').textContent = Math.round(data.current.temperature_2m) + '°C';
+          document.getElementById('humidity').textContent = Math.round(data.current.relative_humidity_2m) + '%';
+          document.getElementById('condition').textContent = getWeatherText(data.current.weather_code);
+        })
+        .catch(function() {
+          document.getElementById('condition').textContent = '연결 확인';
+        });
+    }
+
+    updateClock();
+    setInterval(updateClock, 1000);
+    fetchWeather();
+    setInterval(fetchWeather, 10 * 60 * 1000);
+  </script>
+</body>
+</html>
