@@ -54,7 +54,7 @@
     function pad(n) { return n < 10 ? '0' + n : '' + n; }
 
     function isActiveClockTime(hour) {
-      return (hour >= 6 && hour < 10) || (hour >= 22 || hour < 2);
+      return true; // 낮에도 보이게 (24시간 표시)
     }
 
     function updateClock() {
